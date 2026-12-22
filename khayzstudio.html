@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KhayzStudio</title>
+<style>
+:root{--yellow:#ffd21f;--bg:#101010;--panel:#191919;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font:15px/1.45 system-ui,Arial}
+header{padding:18px 20px;border-bottom:1px solid #333;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:23px;font-weight:900;letter-spacing:-1px}.logo span{color:var(--yellow)}
+main{max-width:1100px;margin:auto;padding:18px;display:grid;grid-template-columns:290px 1fr;gap:18px}
+.panel,.stage{background:var(--panel);border:1px solid #333;border-radius:16px;padding:16px}
+h2{font-size:16px;margin:0 0 12px}h3{font-size:14px;margin:18px 0 8px;color:var(--yellow)}
+button,.filebtn{border:0;border-radius:10px;background:var(--yellow);color:#111;padding:11px 13px;font-weight:800;cursor:pointer}
+button.secondary{background:#303030;color:white;border:1px solid #444}button.danger{background:#512323;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}.full{width:100%;margin:5px 0}
+input[type=text],input[type=url],input[type=password],select{width:100%;padding:10px;border-radius:9px;border:1px solid #444;background:#101010;color:#fff;margin:5px 0 10px}
+input[type=file]{display:none}.hint{font-size:12px;color:var(--muted)}.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stage{min-height:500px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#canvasWrap{position:relative;max-width:100%;max-height:72vh;overflow:hidden;background:#242424;border-radius:10px;display:none}
+canvas{display:block;max-width:100%;max-height:72vh;width:auto;height:auto;touch-action:none}
+#maskCanvas{position:absolute;inset:0;pointer-events:none}
+.empty{text-align:center;color:#aaa;padding:60px 15px}
+.status{padding:10px;border-radius:9px;background:#262626;color:#ddd;font-size:12px;margin-top:9px;white-space:pre-wrap}
+.lock{position:fixed;inset:0;background:#090909;z-index:5;display:grid;place-items:center;padding:20px}
+.lockbox{width:min(360px,100%);background:#191919;border:1px solid #444;border-radius:18px;padding:25px;text-align:center}
+.lockbox h1{margin:0 0 5px}.lockbox strong{color:var(--yellow)}
+@media(max-width:760px){main{grid-template-columns:1fr}.stage{min-height:350px}header{padding:14px}}
+</style>
+</head>
+<body>
+<div class="lock" id="lock">
+ <div class="lockbox"><div class="logo">Khayz<span>Studio</span></div><p class="hint">Masukkan kode akses untuk membuka editor.</p>
+ <input id="access" type="password" inputmode="numeric" placeholder="Kode akses" maxlength="6">
+ <button class="full" id="unlock">BUKA STUDIO</button><div class="hint" id="lockMsg"></div></div>
+</div>
+<header><div class="logo">Khayz<span>Studio</span></div><div class="hint">PHOTO EDITOR</div></header>
+<main>
+<aside class="panel">
+ <h2>Editor Foto</h2>
+ <label class="filebtn full" style="display:block;text-align:center">＋ Unggah Foto<input type="file" id="photo" accept="image/*"></label>
+ <h3>Hapus Teks / Logo / Objek</h3>
+ <p class="hint">Pilih kuas, lalu coret area yang ingin dihapus. AI akan mencoba mengisi area tersebut mengikuti latar foto.</p>
+ <label class="hint">Ukuran kuas: <b id="brushVal">28</b> px</label>
+ <input type="range" id="brush" min="5" max="100" value="28" style="width:100%">
+ <div class="tools">
+  <button class="secondary" id="paint">Mode Tandai</button>
+  <button class="secondary" id="erase">Hapus Tanda</button>
+ </div>
+ <button class="full" id="aiRemove" disabled>✦ HAPUS DENGAN AI</button>
+ <div class="hint">Fitur AI aktif setelah URL Worker dan API key layanan AI dikonfigurasi oleh pemilik situs.</div>
+ <h3>Tambahkan Teks</h3>
+ <input id="txt" type="text" placeholder="Tulis teks...">
+ <button class="full secondary" id="addText">Tambahkan Teks</button>
+ <h3>Tambah Foto / Logo</h3>
+ <label class="filebtn full" style="display:block;text-align:center;background:#333;color:white">Pilih Logo / Foto<input type="file" id="overlay" accept="image/*"></label>
+ <h3>Efek</h3>
+ <select id="effect"><option value="none">Normal</option><option value="grayscale(1)">Hitam putih</option><option value="sepia(1)">Sepia</option><option value="contrast(1.25)">Kontras</option><option value="brightness(1.15)">Lebih terang</option></select>
+ <button class="full secondary" id="applyEffect">Terapkan Efek</button>
+ <h3>Potong Foto</h3>
+ <button class="full secondary" id="crop">Potong area tengah (1:1)</button>
+ <button class="full secondary" id="reset">Reset Foto</button>
+ <button class="full" id="save">⬇ Simpan PNG</button>
+ <div class="status" id="status">Belum ada foto. Unggah foto untuk mulai mengedit.</div>
+ <details style="margin-top:14px"><summary class="hint">Pengaturan koneksi AI (pemilik situs)</summary>
+  <label class="hint">URL Cloudflare Worker</label><input id="workerUrl" type="url" placeholder="https://nama-worker.username.workers.dev">
+  <button class="full secondary" id="saveWorker">Simpan URL Worker</button>
+  <p class="hint">URL disimpan di browser ini. Jangan masukkan API key ke sini; simpan API key sebagai Secret di Cloudflare Worker.</p>
+ </details>
+</aside>
+<section class="stage">
+ <div class="empty" id="empty"><div style="font-size:42px">▧</div><b>Mulai edit foto kamu</b><p class="hint">Unggah foto dari perangkat untuk menampilkannya di sini.</p></div>
+ <div id="canvasWrap"><canvas id="base"></canvas><canvas id="maskCanvas"></canvas></div>
+ <div class="hint" id="canvasHint">Mode tandai: coret bagian foto yang ingin dihapus.</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), base=$('base'),ctx=base.getContext('2d'),mask=$('maskCanvas'),mctx=mask.getContext('2d');
+let original=null, image=null, painting=false, brushMode=false, last=null, overlayImage=null, textLayers=[], effect='none', maskData=null;
+function say(s){$('status').textContent=s}
+$('unlock').onclick=()=>{if($('access').value==='201411'){$('lock').style.display='none'}else $('lockMsg').textContent='Kode akses tidak sesuai.'};
+$('access').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlock').click()});
+function fitCanvas(w,h){base.width=w;base.height=h;mask.width=w;mask.height=h;mask.style.width=base.style.width='';mask.style.height=base.style.height=''}
+function draw(){if(!image)return;ctx.clearRect(0,0,base.width,base.height);ctx.filter=effect;ctx.drawImage(image,0,0,base.width,base.height);ctx.filter='none';if(overlayImage){let max= Math.min(base.width,base.height)*.25;let r=Math.min(max/overlayImage.width,max/overlayImage.height);ctx.drawImage(overlayImage,20,20,overlayImage.width*r,overlayImage.height*r)}ctx.fillStyle='#fff';ctx.strokeStyle='#111';ctx.lineWidth=2;textLayers.forEach(t=>{ctx.font=`bold ${t.size}px Arial`;ctx.lineWidth=4;ctx.strokeText(t.text,t.x,t.y);ctx.fillText(t.text,t.x,t.y)})}
+$('photo').onchange=e=>{let f=e.target.files[0];if(!f)return;let im=new Image();im.onload=()=>{original=im;image=im;fitCanvas(im.naturalWidth,im.naturalHeight);$('empty').style.display='none';$('canvasWrap').style.display='block';$('aiRemove').disabled=false;draw();mctx.clearRect(0,0,mask.width,mask.height);say('Foto berhasil dimuat. Tandai area yang ingin dihapus dengan AI.')};im.src=URL.createObjectURL(f)};
+$('brush').oninput=e=>$('brushVal').textContent=e.target.value;
+$('paint').onclick=()=>{brushMode=true;mask.style.pointerEvents='auto';$('canvasHint').textContent='Mode tandai aktif — coret area teks/logo/objek yang ingin dihapus.';say('Mode tandai aktif.')};
+$('erase').onclick=()=>{brushMode=false;mask.style.pointerEvents='none';mctx.clearRect(0,0,mask.width,mask.height);say('Tanda area dibersihkan.')};
+function pos(e){let r=mask.getBoundingClientRect();return{x:(e.clientX-r.left)*mask.width/r.width,y:(e.clientY-r.top)*mask.height/r.height}}
+mask.addEventListener('pointerdown',e=>{if(!brushMode)return;painting=true;last=pos(e);mask.setPointerCapture(e.pointerId);mctx.strokeStyle='rgba(255,210,31,.8)';mctx.fillStyle='rgba(255,210,31,.8)';mctx.lineWidth=+$('brush').value*mask.width/mask.getBoundingClientRect().width;mctx.lineCap='round';mctx.lineJoin='round';mctx.beginPath();mctx.arc(last.x,last.y,mctx.lineWidth/2,0,Math.PI*2);mctx.fill()});
+mask.addEventListener('pointermove',e=>{if(!painting)return;let p=pos(e);mctx.beginPath();mctx.moveTo(last.x,last.y);mctx.lineTo(p.x,p.y);mctx.stroke();last=p});
+['pointerup','pointercancel'].forEach(n=>mask.addEventListener(n,()=>painting=false));
+$('aiRemove').onclick=async()=>{let url=$('workerUrl').value.trim()||localStorage.getItem('kz_worker')||'';if(!url){say('Masukkan URL Cloudflare Worker terlebih dahulu. Worker dan API key layanan AI perlu dikonfigurasi sebelum penghapusan AI dapat berjalan.');return}let temp=document.createElement('canvas');temp.width=base.width;temp.height=base.height;temp.getContext('2d').drawImage(mask,0,0);let maskUrl=temp.toDataURL('image/png');if(!maskUrl||!image){say('Unggah foto dan tandai area terlebih dahulu.');return}say('Mengirim foto ke layanan AI...');$('aiRemove').disabled=true;try{let response=await fetch(url.replace(/\/$/,'' )+'/inpaint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:base.toDataURL('image/png'),mask:maskUrl})});if(!response.ok)throw new Error('Worker merespons HTTP '+response.status);let data=await response.json();if(!data.image)throw new Error(data.error||'Respons Worker tidak berisi hasil gambar.');let out=new Image();out.onload=()=>{image=out;original=out;fitCanvas(out.width,out.height);draw();mctx.clearRect(0,0,mask.width,mask.height);brushMode=false;mask.style.pointerEvents='none';say('Berhasil! Hasil AI sudah dimuat.');};out.src=data.image.startsWith('data:')?data.image:'data:image/png;base64,'+data.image}catch(err){say('Belum berhasil: '+err.message+'. Pastikan Worker sudah dipasang dan API key layanan AI sudah disetel sebagai Secret.')}finally{$('aiRemove').disabled=false}};
+$('saveWorker').onclick=()=>{let v=$('workerUrl').value.trim();if(!v){say('Isi URL Worker dahulu.');return}localStorage.setItem('kz_worker',v);say('URL Worker disimpan di browser ini.')};
+$('addText').onclick=()=>{let t=$('txt').value.trim();if(!t||!image)return;textLayers.push({text:t,x:30,y:Math.min(base.height-20,80+textLayers.length*55),size:Math.max(24,Math.round(base.width/18))});draw();$('txt').value='';say('Teks ditambahkan.')};
+$('overlay').onchange=e=>{let f=e.target.files[0];if(!f)return;let im=new Image();im.onload=()=>{overlayImage=im;draw();say('Logo/foto tambahan berhasil ditambahkan (posisi awal kiri atas).')};im.src=URL.createObjectURL(f)};
+$('applyEffect').onclick=()=>{effect=$('effect').value;draw();say('Efek diterapkan.')};
+$('crop').onclick=()=>{if(!image)return;let s=Math.min(base.width,base.height),x=(base.width-s)/2,y=(base.height-s)/2,c=document.createElement('canvas');c.width=s;c.height=s;c.getContext('2d').drawImage(base,x,y,s,s,0,0,s,s);let im=new Image();im.onload=()=>{image=original=im;overlayImage=null;textLayers=[];effect='none';fitCanvas(s,s);draw();mask.style.pointerEvents='none';mctx.clearRect(0,0,s,s);say('Foto dipotong menjadi 1:1.')};im.src=c.toDataURL() };
+$('reset').onclick=()=>{if(!original)return;image=original;overlayImage=null;textLayers=[];effect='none';$('effect').value='none';fitCanvas(image.width,image.height);draw();mctx.clearRect(0,0,mask.width,mask.height);say('Foto direset ke gambar terakhir yang dimuat.')};
+$('save').onclick=()=>{if(!image)return;let a=document.createElement('a');a.download='KhayzStudio-edit.png';a.href=base.toDataURL('image/png');a.click()};
+let saved=localStorage.getItem('kz_worker');if(saved)$('workerUrl').value=saved;
+</script>
+</body></html>
